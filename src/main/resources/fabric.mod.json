@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "meridian_vehicles",
+  "version": "${version}",
+  "name": "经脉 - 车船器械",
+  "contact": {
+    "homepage": "https://github.com/Kizunad/Kizuna-Meridian-Vehicles-Addon",
+    "sources": "https://github.com/Kizunad/Kizuna-Meridian-Vehicles-Addon",
+    "issues": "https://github.com/Kizunad/Kizuna-Meridian-Vehicles-Addon/issues"
+  },
+  "description": "Rafts and rowing boats moved by your own strength, and a bed crossbow for a crew.\n靠力气撑的竹筏、推桨的渔船，和几个人合用的床弩。",
+  "authors": [
+    "Kizunad"
+  ],
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "icon": "assets/meridian_vehicles/icon.png",
+  "environment": "*",
+  "depends": {
+    "java": ">=25",
+    "minecraft": "26.2",
+    "fabricloader": ">=0.20.1",
+    "fabric-api": "*",
+    "meridian_vanilla_damage": "*",
+    "meridian_technique": "*",
+    "meridian_human_host": "*",
+    "kizuna_players_animation": "*"
+  },
+  "entrypoints": {
+    "main": [
+      "dev.kizuna.meridian.vehicles.VehiclesMod"
+    ],
+    "client": [
+      "dev.kizuna.meridian.vehicles.client.VehiclesClient"
+    ]
+  },
+  "mixins": [
+    "meridian_vehicles.mixins.json"
+  ]
+}

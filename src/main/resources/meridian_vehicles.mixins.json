@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "dev.kizuna.meridian.vehicles.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ProjectileUtilMixin"
+  ],
+  "client": [
+    "client.MinecraftMixin",
+    "client.AvatarRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

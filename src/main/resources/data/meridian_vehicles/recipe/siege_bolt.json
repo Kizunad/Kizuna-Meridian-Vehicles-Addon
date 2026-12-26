@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:stick",
+    "F": "minecraft:feather"
+  },
+  "pattern": [
+    "  I",
+    " L ",
+    "F  "
+  ],
+  "result": {
+    "id": "meridian_vehicles:siege_bolt",
+    "count": 2
+  }
+}

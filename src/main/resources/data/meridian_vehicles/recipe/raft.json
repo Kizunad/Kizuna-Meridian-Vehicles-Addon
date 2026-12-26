@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": "minecraft:bamboo_block",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "BBB",
+    "SSS",
+    "BBB"
+  ],
+  "result": {
+    "id": "meridian_vehicles:raft",
+    "count": 1
+  }
+}

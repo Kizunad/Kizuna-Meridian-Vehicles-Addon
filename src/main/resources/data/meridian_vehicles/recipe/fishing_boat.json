@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "W": "minecraft:white_wool",
+    "S": "minecraft:stick",
+    "P": "#minecraft:planks",
+    "B": "#minecraft:boats"
+  },
+  "pattern": [
+    "W S",
+    "PBP",
+    "PPP"
+  ],
+  "result": {
+    "id": "meridian_vehicles:fishing_boat",
+    "count": 1
+  }
+}

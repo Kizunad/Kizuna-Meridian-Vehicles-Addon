@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": "minecraft:crossbow",
+    "S": "minecraft:string",
+    "L": "#minecraft:logs",
+    "I": "minecraft:iron_block"
+  },
+  "pattern": [
+    "CSC",
+    "LIL",
+    "L L"
+  ],
+  "result": {
+    "id": "meridian_vehicles:bed_crossbow",
+    "count": 1
+  }
+}

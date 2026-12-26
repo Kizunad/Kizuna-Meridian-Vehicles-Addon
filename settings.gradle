@@ -1,0 +1,34 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+// 相邻仓库位置、产物路径与第三方版本都由 Framework 的工作区脚本提供（kizunaWorkspace、libs）。
+apply from: new File(rootDir.parentFile, 'Kizuna-Meridian-Mod-Framework/scripts/workspace.gradle')
+rootProject.name = 'kizuna-meridian-vehicles'
+
+// 相邻仓库按 Framework 统一装配清单以源码组合。local.meridian 是框架的本地替换键，其余按各工程真实坐标替换。
+kizunaWorkspace.includeSource('framework', [server: 'local.meridian:server', client: 'local.meridian:client'])
+// 出力读唯一宿主的身体，弩枪的伤害走它的部位结算。
+kizunaWorkspace.includeSource('vanilla-damage', [
+        fabric: 'dev.kizuna.meridian.vanilla:fabric',
+        server: 'dev.kizuna.meridian.vanilla:server'
+])
+// 体力的余额和分摊由人体附属算。
+kizunaWorkspace.includeSource('human', [
+        client: 'dev.kizuna.meridian.human:client',
+        server: 'dev.kizuna.meridian.human:server',
+        shared: 'dev.kizuna.meridian.human:shared',
+        fabric: 'dev.kizuna.meridian.human:fabric'
+])
+// 就位的人不能起功法，用功法库的起式检查。
+kizunaWorkspace.includeSource('technique', [
+        fabric: 'dev.kizuna.meridian.technique:fabric',
+        server: 'dev.kizuna.meridian.technique:server',
+        shared: 'dev.kizuna.meridian.technique:shared'
+])
+// 撑篙、推桨、绞弦的动作由 PA 播放。
+kizunaWorkspace.includeSource('players-animation', ['': 'dev.kizuna:kizuna-players-animation'])

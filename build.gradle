@@ -1,0 +1,140 @@
+plugins {
+    id 'java-library'
+    alias(libs.plugins.fabric.loom)
+}
+
+group = 'dev.kizuna.meridian.vehicles'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+    withSourcesJar()
+}
+
+dependencies {
+    // 26.x 不混淆：直接用官方名编译。相邻仓都是必装模组，运行时由完整装配装入，这里只编译时读。
+    minecraft libs.minecraft
+    implementation libs.fabric.loader
+    implementation libs.fabric.api
+    compileOnly libs.protobuf.java
+    compileOnly('local.meridian:server') { transitive = false }
+    compileOnly('dev.kizuna.meridian.vanilla:fabric') { transitive = false }
+    compileOnly('dev.kizuna.meridian.vanilla:server') { transitive = false }
+    compileOnly('dev.kizuna.meridian.human:server') { transitive = false }
+    compileOnly('dev.kizuna.meridian.technique:fabric') { transitive = false }
+    compileOnly('dev.kizuna.meridian.technique:server') { transitive = false }
+    compileOnly('dev.kizuna.meridian.technique:shared') { transitive = false }
+    compileOnly('dev.kizuna:kizuna-players-animation') { transitive = false }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = libs.versions.java.get().toInteger()
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand([version: project.version]) { escapeBackslash = true }
+    }
+}
+
+jar { from 'LICENSE', 'NOTICE' }
+
+apply from: new File(kizunaWorkspace.directory('framework'), 'scripts/full-assembly.gradle')
+
+def gametestRunDirectory = providers.gradleProperty('gametestRunDir').getOrElse('build/gametest')
+
+sourceSets {
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+    clienttest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+dependencies {
+    // 要有真身体的假玩家，走功法库夹具的正式进服入口。
+    gametestImplementation libs.protobuf.java
+    gametestImplementation testFixtures('dev.kizuna.meridian.technique:fabric')
+    // 实拍里的帮手也是这样的假玩家。
+    clienttestImplementation libs.protobuf.java
+    clienttestImplementation testFixtures('dev.kizuna.meridian.technique:fabric')
+}
+
+dependencies {
+    testImplementation libs.junit.jupiter
+    testImplementation libs.protobuf.java
+    testImplementation('local.meridian:server') { transitive = false }
+    testRuntimeOnly libs.junit.launcher
+}
+
+test { useJUnitPlatform() }
+
+loom {
+    mods {
+        meridian_vehicles { sourceSet sourceSets.main }
+        meridian_vehicles_gametest { sourceSet sourceSets.gametest }
+        meridian_vehicles_clienttest { sourceSet sourceSets.clienttest }
+    }
+    runs {
+        gametest {
+            server()
+            name '车船器械 GameTest'
+            source sourceSets.gametest
+            runDir gametestRunDirectory
+            vmArg '-Dfabric-api.gametest'
+            vmArg '-Dfabric-api.gametest.report-file=build/gametest-results.xml'
+            if (providers.gradleProperty('gametestFilter').isPresent()) {
+                vmArg "-Dfabric-api.gametest.filter=${providers.gradleProperty('gametestFilter').get()}"
+            }
+        }
+        clientGametest {
+            client()
+            source sourceSets.clienttest
+            runDir providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest')
+            vmArg '-Dfabric.client.gametest'
+            vmArg '-Dfabric.client.gametest.modid=meridian_vehicles_clienttest'
+            // 只拍其中几段：-PvehicleScenes=crossbow,helpers
+            vmArg "-Dvehicles.scenes=${providers.gradleProperty('vehicleScenes').getOrElse('')}"
+            programArgs '--width', '1280', '--height', '720'
+        }
+    }
+}
+
+tasks.named('runClientGametest') {
+    doFirst {
+        def directory = file(providers.gradleProperty('clienttestRunDir').getOrElse('build/clienttest'))
+        directory.mkdirs()
+        // 上一趟的结果文件留着会被当成这一趟过了。
+        new File(directory.parentFile, 'vehicles-client-results.txt').delete()
+        new File(directory, 'options.txt').text = 'onboardAccessibility:false\nlang:zh_cn\n'
+    }
+}
+
+afterEvaluate {
+    tasks.named('runGametest') {
+        doFirst {
+            // 每局从空目录新建世界；完整装配里的 owo 缺 eula.txt 时会读控制台确认，预先写好。
+            def runDirectory = file(gametestRunDirectory)
+            runDirectory.mkdirs()
+            new File(runDirectory, 'world').deleteDir()
+            new File(runDirectory, 'eula.txt').text = 'eula=true\n'
+            new File(runDirectory, 'server.properties').text = '''online-mode=false
+server-ip=127.0.0.1
+server-port=0
+generate-structures=false
+view-distance=2
+simulation-distance=2
+'''
+        }
+    }
+}

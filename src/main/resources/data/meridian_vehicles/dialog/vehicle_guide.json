@@ -1,0 +1,114 @@
+{
+  "type": "minecraft:notice",
+  "title": {
+    "translate": "guide.meridian_vehicles.title"
+  },
+  "body": [
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_vehicles:raft"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_vehicles.raft",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_vehicles.raft.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_vehicles:fishing_boat"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_vehicles.fishing_boat",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_vehicles.fishing_boat.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_vehicles:bed_crossbow"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_vehicles.bed_crossbow",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_vehicles.bed_crossbow.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:item",
+      "item": {
+        "id": "meridian_vehicles:siege_bolt"
+      },
+      "description": {
+        "contents": {
+          "translate": "item.meridian_vehicles.siege_bolt",
+          "extra": [
+            {
+              "text": "  "
+            },
+            {
+              "translate": "item.meridian_vehicles.siege_bolt.description"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.meridian_vehicles.boat"
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.meridian_vehicles.depth"
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.meridian_vehicles.crossbow"
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.meridian_vehicles.strength"
+      }
+    },
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "translate": "guide.meridian_vehicles.dismantle"
+      }
+    }
+  ]
+}
