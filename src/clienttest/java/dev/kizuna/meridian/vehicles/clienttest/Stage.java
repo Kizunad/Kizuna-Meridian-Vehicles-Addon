@@ -17,6 +17,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.minecraft.client.CameraType;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +37,8 @@ final class Stage {
     private static final int SETTLE = 40;
     private static final int LOOK_DOWN = 18;
     private static final int SEARCH = 4;
+    /** 缺了身体界面的通道，Human 会停掉这个玩家的身体。 */
+    private static final List<Identifier> CHANNELS = List.of(Identifier.parse("meridian:body_view"));
 
     final ClientGameTestContext context;
     final TestServerContext host;
@@ -130,16 +133,22 @@ final class Stage {
 
     /** 一个假玩家，坐上玩家那件车船里空着的下一个位子。 */
     static ServerPlayer companion(MinecraftServer server) {
+        ServerPlayer companion = stranger(server, player(server).position());
+        if (!companion.startRiding(player(server).getVehicle())) {
+            throw new AssertionError("同伴坐不上空位");
+        }
+        return companion;
+    }
+
+    /** 一个站在 feet 的假玩家。 */
+    static ServerPlayer stranger(MinecraftServer server, Vec3 feet) {
         ServerPlayer host = player(server);
         UUID id = UUID.randomUUID();
         var profile = new GameProfile(id, "crew" + id.toString().substring(0, 8));
         var companion = new ServerPlayer(server, host.level(), profile, ClientInformation.createDefault());
-        TestPlayers.logIn(companion, new RecordingConnection(List.of()));
+        TestPlayers.logIn(companion, new RecordingConnection(CHANNELS));
         companion.setGameMode(GameType.SURVIVAL);
-        companion.teleportTo(host.level(), host.getX(), host.getY(), host.getZ(), Set.of(), 0, 0, false);
-        if (!companion.startRiding(host.getVehicle())) {
-            throw new AssertionError("同伴坐不上空位");
-        }
+        companion.teleportTo(host.level(), feet.x, feet.y, feet.z, Set.of(), 0, 0, false);
         return companion;
     }
 

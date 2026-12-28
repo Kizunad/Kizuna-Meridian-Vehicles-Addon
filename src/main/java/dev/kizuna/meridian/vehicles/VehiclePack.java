@@ -78,10 +78,10 @@ public record VehiclePack(String id, Map<String, Mount> mounts, List<HullBox> hu
         return mount;
     }
 
-    /** 从 from 到 to 这条线最先碰到船身的地方；两点都在模型坐标里。 */
-    public Optional<Vec3> clip(Vec3 from, Vec3 to, double margin) {
+    /** 从 from 到 to 这条线最先碰到这些块的地方；两点都在模型坐标里。 */
+    public static Optional<Vec3> clip(List<HullBox> parts, Vec3 from, Vec3 to, double margin) {
         Vec3 nearest = null;
-        for (HullBox part : hull) {
+        for (HullBox part : parts) {
             AABB box = part.box().inflate(margin);
             Vec3 hit = box.contains(from) ? from : box.clip(from, to).orElse(null);
             if (hit != null && (nearest == null || hit.distanceToSqr(from) < nearest.distanceToSqr(from))) {
@@ -98,6 +98,16 @@ public record VehiclePack(String id, Map<String, Mount> mounts, List<HullBox> hu
 
     public static Vec3 toLocal(Vec3 offset, float yaw) {
         return offset.yRot(yaw * Mth.DEG_TO_RAD);
+    }
+
+    /** 一个箱子转过 yaw 之后的外框。 */
+    public static AABB turned(AABB box, float yaw) {
+        Vec3 center = toWorld(box.getCenter(), yaw);
+        double sin = Math.abs(Mth.sin(yaw * Mth.DEG_TO_RAD));
+        double cos = Math.abs(Mth.cos(yaw * Mth.DEG_TO_RAD));
+        double width = box.getXsize() * cos + box.getZsize() * sin;
+        double length = box.getXsize() * sin + box.getZsize() * cos;
+        return AABB.ofSize(center, width, box.getYsize(), length);
     }
 
     private static Vec3 vec(JsonArray raw) {

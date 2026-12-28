@@ -44,8 +44,9 @@ import net.minecraft.world.phys.Vec3;
 public final class Watercraft extends Rig {
     private static final EntityDataAccessor<Boolean> CHEST =
             SynchedEntityData.defineId(Watercraft.class, EntityDataSerializers.BOOLEAN);
-    /** 数据包里自带货的那根骨；没有这根骨的船画原版箱子。 */
+    /** 装上箱子才画出来的那根骨。 */
     public static final String LOAD_BONE = "load";
+    private static final String SAIL_BONES = "sail";
     private static final String CHEST_KEY = "chest";
     private static final String ITEMS_KEY = "items";
     private static final int CHEST_SLOTS = 27;
@@ -339,11 +340,28 @@ public final class Watercraft extends Rig {
         for (int i = 0; i < spans; i++) {
             double front = hull.minZ + span * i;
             var part = new AABB(hull.minX, hull.minY + PROBE_LIFT, front, hull.maxX, hull.maxY, front + span);
-            if (!level().noCollision(this, turned(part, yaw).move(at))) {
+            if (!level().noCollision(this, VehiclePack.turned(part, yaw).move(at))) {
                 return false;
             }
         }
-        return true;
+        return clearOfRigs(at, yaw);
+    }
+
+    /** 别的车船按船身的形状另算，这里只管方块和原版的船。 */
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return !(other instanceof Rig) && super.canCollideWith(other);
+    }
+
+    @Override
+    protected boolean present(VehiclePack.HullBox part) {
+        return carriesChest() || !part.bone().equals(LOAD_BONE);
+    }
+
+    /** 帆是布的，人钻得过去。 */
+    @Override
+    protected boolean solid(VehiclePack.HullBox part) {
+        return present(part) && !part.bone().startsWith(SAIL_BONES);
     }
 
     /** 船身不算帆和桅的外框。 */
@@ -414,12 +432,8 @@ public final class Watercraft extends Rig {
 
     /** 箱子放在船上哪里。 */
     public Vec3 cargoAt() {
-        for (var part : pack().hull()) {
-            if (part.bone().equals(LOAD_BONE)) {
-                return part.box().getBottomCenter();
-            }
-        }
-        return pack().mount("cargo").at();
+        return pack().hull().stream().filter(part -> part.bone().equals(LOAD_BONE)).findFirst().orElseThrow()
+                .box().getBottomCenter();
     }
 
     @Override

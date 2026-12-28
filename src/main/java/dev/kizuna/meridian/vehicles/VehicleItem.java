@@ -72,7 +72,7 @@ public final class VehicleItem extends Item {
         }
         ((BedCrossbow) rig).place(yaw);
         for (var part : rig.pack().hull()) {
-            AABB box = Rig.turned(part.box(), yaw).move(at).setMinY(at.y + LIFT);
+            AABB box = VehiclePack.turned(part.box(), yaw).move(at).setMinY(at.y + LIFT);
             if (!rig.level().noCollision(rig, box)) {
                 return "no_room";
             }

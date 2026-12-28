@@ -1,5 +1,6 @@
 package dev.kizuna.meridian.vehicles.client;
 
+import dev.kizuna.meridian.vehicles.Carried;
 import dev.kizuna.meridian.vehicles.VehiclesMod;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
@@ -15,5 +16,6 @@ public final class VehiclesClient implements ClientModInitializer {
         }
         EntityRenderers.register(VehiclesMod.boltType(), HeavyBoltRenderer::new);
         ClientTickEvents.END_CLIENT_TICK.register(CrewControls::tick);
+        ClientTickEvents.END_LEVEL_TICK.register(level -> Carried.smooth());
     }
 }

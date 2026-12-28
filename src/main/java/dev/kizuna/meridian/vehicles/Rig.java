@@ -7,13 +7,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -30,6 +30,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * 人能上去操作的大件。位置只由服务端算，客户端照着补间；碰撞和受击都按数据包里的分块，外框只用来粗筛。
@@ -55,6 +57,7 @@ public abstract class Rig extends VehicleEntity {
     private static final int HINT_EVERY = 10;
     private static final double EXIT_SIDE = 0.9;
 
+    private final Bulk bulk = new Bulk(this);
     protected final CrewPose poses = new CrewPose();
     private final InterpolationHandler interpolation = new InterpolationHandler(this, LERP_STEPS);
     private final VehiclePack pack;
@@ -206,7 +209,7 @@ public abstract class Rig extends VehicleEntity {
         }
     }
 
-    /** 朝边上没东西的一侧下来；两边都站不下就从车上直接下。 */
+    /** 朝边上没东西的一侧下来；两边都站不下就站在甲板上。 */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
         double side = pack.hull().stream().filter(part -> part.bone().equals("root"))
@@ -219,7 +222,10 @@ public abstract class Rig extends VehicleEntity {
                 return at;
             }
         }
-        return super.getDismountLocationForPassenger(passenger);
+        AABB room = passenger.getDimensions(passenger.getPose()).makeBoundingBox(passenger.position());
+        Vec3 deck = passenger.position().with(Direction.Axis.Y, bulk.top(room));
+        return level().noBlockCollision(passenger, room.move(deck.subtract(passenger.position()))) ? deck
+                : super.getDismountLocationForPassenger(passenger);
     }
 
     // ---- 每刻
@@ -239,6 +245,7 @@ public abstract class Rig extends VehicleEntity {
             interpolation.interpolate();
         }
         setBoundingBox(makeBoundingBox());
+        bulk.settle();
     }
 
     @Override
@@ -283,27 +290,67 @@ public abstract class Rig extends VehicleEntity {
         }
         AABB all = null;
         for (var part : pack.hull()) {
-            AABB box = turned(part.box(), getYRot());
+            AABB box = VehiclePack.turned(part.box(), getYRot());
             all = all == null ? box : all.minmax(box);
         }
         return all.move(at);
     }
 
-    /** 一个箱子转过 yaw 之后的外框。 */
-    protected static AABB turned(AABB box, float yaw) {
-        Vec3 center = VehiclePack.toWorld(box.getCenter(), yaw);
-        double sin = Math.abs(Mth.sin(yaw * Mth.DEG_TO_RAD));
-        double cos = Math.abs(Mth.cos(yaw * Mth.DEG_TO_RAD));
-        double width = box.getXsize() * cos + box.getZsize() * sin;
-        double length = box.getXsize() * sin + box.getZsize() * cos;
-        return AABB.ofSize(center, width, box.getYsize(), length);
+    Bulk bulk() {
+        return bulk;
+    }
+
+    @Override
+    public boolean canBeCollidedWith(Entity other) {
+        return !isRemoved();
+    }
+
+    /** area 里碰得到的船身。 */
+    public List<VoxelShape> solids(AABB area, Entity visitor) {
+        return bulk.within(area, visitor).stream().map(Shapes::create).toList();
+    }
+
+    /** 挪到 at、转到 yaw，会不会撞进别的车船。 */
+    protected final boolean clearOfRigs(Vec3 at, float yaw) {
+        return bulk.clear(at, yaw);
+    }
+
+    /** 这一块眼下在不在。 */
+    protected boolean present(VehiclePack.HullBox part) {
+        return true;
+    }
+
+    /** 这一块挡不挡人。 */
+    protected boolean solid(VehiclePack.HullBox part) {
+        return present(part);
+    }
+
+    /** 车船朝 yaw 时，每一块摆在哪。 */
+    final List<Slab> slabs(float yaw) {
+        return pack.hull().stream().filter(this::solid).map(part -> {
+            Vec3 half = new Vec3(part.box().getXsize(), part.box().getYsize(), part.box().getZsize()).scale(0.5);
+            Vec3 center = VehiclePack.toWorld(carried(part.bone(), part.box().getCenter()), yaw);
+            return new Slab(center, half, yaw + swivel(part.bone()));
+        }).toList();
+    }
+
+    /** 骨自己转了多少度，往右为正。 */
+    protected float swivel(String bone) {
+        return 0;
+    }
+
+    /** 骨自己转过以后，骨上的这一点到了哪；都是模型坐标。 */
+    protected Vec3 carried(String bone, Vec3 local) {
+        return local;
     }
 
     /** 准星、箭矢这条线碰到的是哪一块；没碰到就穿过去。 */
     public Optional<Vec3> clipHull(Vec3 from, Vec3 to, double margin) {
         Vec3 start = VehiclePack.toLocal(from.subtract(position()), getYRot());
         Vec3 end = VehiclePack.toLocal(to.subtract(position()), getYRot());
-        return pack.clip(start, end, margin).map(hit -> position().add(VehiclePack.toWorld(hit, getYRot())));
+        List<VehiclePack.HullBox> parts = pack.hull().stream().filter(this::present).toList();
+        return VehiclePack.clip(parts, start, end, margin)
+                .map(hit -> position().add(VehiclePack.toWorld(hit, getYRot())));
     }
 
     @Override

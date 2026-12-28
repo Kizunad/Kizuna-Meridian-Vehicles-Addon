@@ -22,6 +22,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -47,6 +49,8 @@ public final class BedCrossbow extends Rig {
     private static final double HIGHEST = 20;
     /** 弩身放平到这么多度以内，手才够得着绞盘。 */
     private static final double LEVEL = 1;
+    private static final String BASE_BONE = "root";
+    private static final int FULL_TURN = 360;
     private static final int LOAD_TICKS = 20;
     /** 装到第几刻弩枪落进槽里。 */
     private static final int PLACE_TICKS = 8;
@@ -89,6 +93,21 @@ public final class BedCrossbow extends Rig {
         setYRot(yaw);
     }
 
+    /** 随建筑摆出来时，建筑怎么转，正前方跟着怎么转。 */
+    @Override
+    public float rotate(Rotation rotation) {
+        home = Mth.wrapDegrees(home + rotation.rotate(0, FULL_TURN));
+        return super.rotate(rotation);
+    }
+
+    /** 原版摆结构时，不镜像也会来问一次。 */
+    @Override
+    public float mirror(Mirror mirror) {
+        float mirrored = super.mirror(mirror);
+        home = Mth.wrapDegrees(home + mirrored - getYRot());
+        return mirrored;
+    }
+
     /** 弩身在架上转了多少度，往右为正。 */
     public float stockYaw() {
         return entityData.get(STOCK);
@@ -128,6 +147,16 @@ public final class BedCrossbow extends Rig {
     private Vec3 aroundStock(Vec3 local) {
         Vec3 pivot = pack().pivots().get("stock");
         return pivot.add(VehiclePack.toWorld(local.subtract(pivot), stockYaw()));
+    }
+
+    @Override
+    protected Vec3 carried(String bone, Vec3 local) {
+        return bone.equals(BASE_BONE) ? local : aroundStock(local);
+    }
+
+    @Override
+    protected float swivel(String bone) {
+        return bone.equals(BASE_BONE) ? 0 : stockYaw();
     }
 
     @Override
@@ -193,7 +222,7 @@ public final class BedCrossbow extends Rig {
 
     private void fall() {
         Vec3 below = new Vec3(0, -GROUND_GRAVITY, 0);
-        var feet = turned(pack().hull().getFirst().box(), getYRot()).move(position()).move(below);
+        var feet = VehiclePack.turned(pack().hull().getFirst().box(), getYRot()).move(position()).move(below);
         if (level().noCollision(this, feet)) {
             setPos(position().add(below));
         }

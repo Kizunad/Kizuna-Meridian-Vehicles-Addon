@@ -6,11 +6,9 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 
 /** 一件车船或弩枪的模型；画之前按状态里的样子摆好每根骨。 */
 final class RigModel extends Model<RigModel.State> {
@@ -20,8 +18,6 @@ final class RigModel extends Model<RigModel.State> {
         float yRot;
         float xRot;
         float wobble;
-        final BlockModelRenderState chest = new BlockModelRenderState();
-        Vec3 chestAt = Vec3.ZERO;
     }
 
     private final Map<String, ModelPart> bones = new HashMap<>();

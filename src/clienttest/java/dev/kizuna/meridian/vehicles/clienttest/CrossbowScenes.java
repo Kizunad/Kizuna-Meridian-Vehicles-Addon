@@ -3,6 +3,9 @@ package dev.kizuna.meridian.vehicles.clienttest;
 import static dev.kizuna.meridian.vehicles.clienttest.Stage.GROUND;
 import static dev.kizuna.meridian.vehicles.clienttest.Stage.SECOND;
 
+import dev.kizuna.meridian.human.fabric.TestRealms;
+import dev.kizuna.meridian.protocol.pb.BodyMessages.Realm;
+import dev.kizuna.meridian.vanilla.fabric.VanillaDamageFabric;
 import dev.kizuna.meridian.vehicles.CrewOrders;
 import dev.kizuna.meridian.vehicles.VehiclesMod;
 import dev.kizuna.meridian.vehicles.crew.CrewOrder;
@@ -10,6 +13,7 @@ import dev.kizuna.meridian.vehicles.siege.BedCrossbow;
 import dev.kizuna.meridian.vehicles.siege.HeavyBolt;
 import net.minecraft.client.CameraType;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
@@ -73,6 +77,36 @@ final class CrossbowScenes {
         stage.leave();
     }
 
+    /** 第三境的人什么都没穿，正面挨一箭：伤了，没倒。 */
+    void adept() {
+        man("bed_crossbow_adept");
+        stage.host.runOnServer(server -> {
+            for (Entity left : Stage.player(server).level().getEntities((Entity) null, RANGE,
+                    CrossbowScenes::leftover)) {
+                left.discard();
+            }
+            ServerPlayer target = Stage.stranger(server, new Vec3(SPOT.x, GROUND, NEAR_TARGET));
+            TestRealms.raise(target, Realm.ESSENCE_TRANSFORMATION);
+        });
+        stage.context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        Tripod.stand(BY_TARGETS, SPOT.add(0, 1, 16));
+        stage.context.waitTicks(SECOND);
+        volley(SECOND * 5);
+        stage.roll(SECOND * 2);
+        String after = stage.host.computeOnServer(server -> {
+            ServerPlayer target = server.getPlayerList().getPlayers().getLast();
+            var body = VanillaDamageFabric.inspectBody(target).orElseThrow();
+            return target.isAlive() + " realm=" + body.getRealm() + " health=" + target.getHealth();
+        });
+        stage.note("adept alive=" + after);
+        Tripod.fold();
+        stage.dismiss();
+        stage.leave();
+        if (!after.startsWith("true realm=ESSENCE_TRANSFORMATION")) {
+            throw new AssertionError("第三境的人挨一箭：" + after);
+        }
+    }
+
     /** 带足弩枪，靶子后面立一堵墙，坐上弩手位；每段自己备齐，单拍哪一段都行。 */
     private void man(String footage) {
         stage.begin(footage);
@@ -87,9 +121,19 @@ final class CrossbowScenes {
         CrewOrders.receive(Stage.companion(server), new CrewOrder(false, true));
     }
 
-    /** 立两个靶子，绞满、装上、放出去；装和放都是点一下就松。 */
+    /** 立两个靶子射一箭。 */
     private void shot(String view, int winding) {
         stage.host.runOnServer(CrossbowScenes::setTargets);
+        volley(winding);
+        int hit = stage.host.computeOnServer(server -> TARGETS - unhurt(server));
+        stage.note("crossbow, " + view + ": hit=" + hit);
+        if (hit < TARGETS) {
+            throw new AssertionError(view + "：两个靶子只打中 " + hit + " 个");
+        }
+    }
+
+    /** 绞满、装上、放出去。 */
+    private void volley(int winding) {
         stage.input().lookAt(0, 1);
         stage.input().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
         stage.roll(winding);
@@ -101,13 +145,8 @@ final class CrossbowScenes {
         stage.input().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
         stage.roll(SECOND * 2);
         boolean fired = ready && !loaded();
-        int hit = stage.host.computeOnServer(server -> TARGETS - unhurt(server));
-        stage.note("crossbow, " + view + ": loaded=" + ready + " fired=" + fired + " hit=" + hit);
         if (!fired) {
-            throw new AssertionError(view + "：床弩" + (ready ? "没射出去" : "没装上枪"));
-        }
-        if (hit < TARGETS) {
-            throw new AssertionError(view + "：两个靶子只打中 " + hit + " 个");
+            throw new AssertionError("床弩" + (ready ? "没射出去" : "没装上枪"));
         }
     }
 

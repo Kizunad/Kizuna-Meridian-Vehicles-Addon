@@ -3,6 +3,8 @@
   "package": "dev.kizuna.meridian.vehicles.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "EntityGetterMixin",
+    "LivingEntityMixin",
     "ProjectileUtilMixin"
   ],
   "client": [

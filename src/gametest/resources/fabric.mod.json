@@ -7,7 +7,8 @@
     "fabric-gametest": [
       "dev.kizuna.meridian.vehicles.WatercraftGameTest",
       "dev.kizuna.meridian.vehicles.BedCrossbowGameTest",
-      "dev.kizuna.meridian.vehicles.HeavyBoltGameTest"
+      "dev.kizuna.meridian.vehicles.HeavyBoltGameTest",
+      "dev.kizuna.meridian.vehicles.SolidHullGameTest"
     ]
   },
   "depends": {

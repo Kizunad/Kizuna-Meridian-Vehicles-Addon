@@ -51,11 +51,14 @@ apply from: new File(kizunaWorkspace.directory('framework'), 'scripts/full-assem
 def gametestRunDirectory = providers.gradleProperty('gametestRunDir').getOrElse('build/gametest')
 
 sourceSets {
+    // testsupport 里的夹具两边都用。
     gametest {
+        java.srcDir 'src/testsupport/java'
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
     clienttest {
+        java.srcDir 'src/testsupport/java'
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
@@ -65,7 +68,9 @@ dependencies {
     // 要有真身体的假玩家，走功法库夹具的正式进服入口。
     gametestImplementation libs.protobuf.java
     gametestImplementation testFixtures('dev.kizuna.meridian.technique:fabric')
+    gametestCompileOnly('dev.kizuna.meridian.human:fabric') { transitive = false }
     // 实拍里的帮手也是这样的假玩家。
+    clienttestCompileOnly('dev.kizuna.meridian.human:fabric') { transitive = false }
     clienttestImplementation libs.protobuf.java
     clienttestImplementation testFixtures('dev.kizuna.meridian.technique:fabric')
 }

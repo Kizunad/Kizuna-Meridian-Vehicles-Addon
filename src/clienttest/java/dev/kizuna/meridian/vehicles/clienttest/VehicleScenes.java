@@ -63,6 +63,11 @@ public final class VehicleScenes implements FabricClientGameTest {
         scenes.put("icons", () -> icons(stage));
         scenes.put("passenger", crafts::passenger);
         scenes.put("helpers", crossbow::helpers);
+        scenes.put("adept", crossbow::adept);
+        var solids = new SolidScenes(stage);
+        scenes.put("walk_into", solids::walkInto);
+        scenes.put("deck", solids::deck);
+        scenes.put("shove", solids::shove);
         String wanted = System.getProperty("vehicles.scenes", "");
         List<String> names = wanted.isEmpty() ? List.copyOf(scenes.keySet()) : List.of(wanted.split(","));
         for (String name : names) {

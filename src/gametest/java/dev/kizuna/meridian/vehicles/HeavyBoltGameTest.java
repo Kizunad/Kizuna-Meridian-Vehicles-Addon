@@ -2,6 +2,8 @@ package dev.kizuna.meridian.vehicles;
 
 import static dev.kizuna.meridian.vehicles.WatercraftGameTest.check;
 
+import dev.kizuna.meridian.human.fabric.TestRealms;
+import dev.kizuna.meridian.protocol.pb.BodyMessages.Realm;
 import dev.kizuna.meridian.vanilla.fabric.VanillaDamageFabric;
 import dev.kizuna.meridian.vehicles.siege.HeavyBolt;
 import java.util.List;
@@ -117,6 +119,23 @@ public final class HeavyBoltGameTest {
     @GameTest(structure = Yard.STRUCTURE, maxTicks = 60)
     public void ironcladPlayerSurvivesHead(GameTestHelper test) {
         ironcladLives(test, HEAD);
+    }
+
+    /** 眼下没有第三境的生物，拿升到第三境、什么都没穿的玩家来验。 */
+    @GameTest(structure = Yard.STRUCTURE, maxTicks = 60)
+    public void thirdRealmSurvivesBareChested(GameTestHelper test) {
+        Yard.floor(test);
+        ServerPlayer adept = Yard.join(test, new Vec3(12, 1, 10));
+        TestRealms.raise(adept, Realm.ESSENCE_TRANSFORMATION);
+        test.runAfterDelay(SETTLE, () -> shoot(adept, TORSO));
+        test.runAfterDelay(LANDED, () -> {
+            var body = VanillaDamageFabric.inspectBody(adept).orElseThrow();
+            boolean alive = adept.isAlive();
+            Yard.leave(adept);
+            check(test, body.getRealm() == Realm.ESSENCE_TRANSFORMATION, "没升到第三境：" + body.getRealm());
+            check(test, alive, "第三境的人被一箭射死");
+            test.succeed();
+        });
     }
 
     @GameTest(structure = Yard.STRUCTURE, maxTicks = 60)
